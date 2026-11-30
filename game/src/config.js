@@ -27,7 +27,7 @@ export const FOOD = {
 };
 export const WOLF = {
   hp: 6, alphaHp: 40, packLeaderHp: 54,
-  speed: 126, alphaSpeed: 140,
+  speed: 120, alphaSpeed: 140,
   biteDamage: 1, alphaBiteDamage: 2,
   warnTime: 0.65, lungeTime: 0.45, restTime: 1.1, attackRange: 34, sightRange: 560,
 };

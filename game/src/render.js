@@ -25,7 +25,7 @@ function skyColors(phase, t) {
   if (phase === 'day') return { ground: '#69b455', ground2: '#5da94e', sky: '#8ecfee', fog: 'rgba(255,255,255,0)' };
   if (phase === 'dusk') return { ground: '#8a7a4a', ground2: '#7d6f42', sky: '#f2a35e', fog: 'rgba(242,163,94,0.08)' };
   if (phase === 'night') return { ground: '#2c4a3a', ground2: '#274233', sky: '#101c33', fog: 'rgba(16,28,51,0.12)' };
-  return { ground: '#7fae62', ground2: '#74a258', sky: '#f7c9a0', fog: 'rgba(247,201,160,0.10)' };
+  return { ground: '#79a95c', ground2: '#6d9c50', sky: '#f7c9a0', fog: 'rgba(247,201,160,0.10)' };
 }
 
 function cameraFor(game) {
@@ -110,14 +110,21 @@ function drawTerrain(ctx, game, cam) {
   for (let tx = Math.floor(x0 / tile); tx <= Math.floor(x1 / tile); tx += 1) {
     for (let ty = Math.floor(y0 / tile); ty <= Math.floor(y1 / tile); ty += 1) {
       const h = hash2(tx, ty);
-      if (h < 0.45) {
-        ctx.fillStyle = h < 0.22 ? pal.ground2 : 'rgba(255,255,255,0.05)';
+      if (h < 0.55) {
+        ctx.fillStyle = h < 0.27 ? pal.ground2 : 'rgba(255,255,255,0.05)';
         ctx.beginPath(); ctx.ellipse(tx * tile + h * 90, ty * tile + hash2(ty, tx) * 90, 34 + h * 30, 20 + h * 16, 0, 0, Math.PI * 2); ctx.fill();
       }
-      if (h > 0.86) {
+      if (h > 0.78) {
         const gx = tx * tile + 20 + h * 50, gy = ty * tile + 20 + hash2(tx + 7, ty + 3) * 50;
         ctx.strokeStyle = 'rgba(30,90,30,0.6)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx - 4, gy - 12); ctx.moveTo(gx + 4, gy); ctx.lineTo(gx + 7, gy - 11); ctx.stroke();
+      }
+      // Wildflowers: tiny colour dots so the grass never reads as flat green.
+      if (h >= 0.68 && h < 0.76) {
+        const fx = tx * tile + hash2(tx + 3, ty) * 90, fy = ty * tile + hash2(tx, ty + 5) * 90;
+        ctx.fillStyle = ['#ff9db1', '#ffd166', '#ffffff'][Math.floor(h * 100) % 3];
+        ctx.beginPath(); ctx.arc(fx, fy, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(fx + 6, fy + 4, 2, 0, Math.PI * 2); ctx.fill();
       }
     }
   }
@@ -136,18 +143,39 @@ function drawTerrain(ctx, game, cam) {
     for (let wx = Math.floor(x0 / 90) * 90; wx < x1; wx += 90) {
       ctx.beginPath(); ctx.ellipse(wx + hash2(wx, 5) * 40, WORLD.waterY + 60 + hash2(5, wx) * 90, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
     }
+    // Shells, pebbles and driftwood on the sand — the beach is a place, not a void.
+    for (let wx = Math.floor(x0 / 70) * 70; wx < x1; wx += 70) {
+      const h = hash2(wx, 9);
+      const px = wx + h * 50, py = WORLD.beachY + 24 + hash2(9, wx) * 140;
+      if (h > 0.62) {
+        ctx.fillStyle = ['#ffffff', '#ffb6c1', '#ffd166'][Math.floor(h * 10) % 3];
+        ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.15)';
+        ctx.beginPath(); ctx.arc(px + 1, py + 1, 6, 0, Math.PI); ctx.fill();
+      } else if (h > 0.5) {
+        ctx.fillStyle = '#b8b0a0';
+        ctx.beginPath(); ctx.ellipse(px, py, 8, 6, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (h > 0.45) {
+        ctx.fillStyle = '#7a5230';
+        ctx.fillRect(px - 16, py - 3, 32, 6);
+      }
+    }
+    // Wet sand darkens at the waterline.
+    ctx.fillStyle = '#dcc184';
+    ctx.fillRect(x0, WORLD.waterY - 26, x1 - x0, 26);
     // The rescue ship, riding at anchor once the signal fire is lit.
     if (world.signalLit) {
-      const shipX = 1050, shipY = WORLD.waterY + 30 + Math.sin(game.animTime * 0.8) * 4;
+      const shipX = 1900, shipY = WORLD.waterY + 34 + Math.sin(game.animTime * 0.8) * 4;
       ctx.fillStyle = '#5a3a22';
-      ctx.beginPath(); ctx.moveTo(shipX - 70, shipY); ctx.lineTo(shipX + 70, shipY); ctx.lineTo(shipX + 52, shipY + 22); ctx.lineTo(shipX - 52, shipY + 22); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(shipX - 105, shipY); ctx.lineTo(shipX + 105, shipY); ctx.lineTo(shipX + 78, shipY + 32); ctx.lineTo(shipX - 78, shipY + 32); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#7a5230';
-      ctx.fillRect(shipX - 4, shipY - 66, 8, 66);
+      ctx.fillRect(shipX - 6, shipY - 99, 12, 99);
       ctx.fillStyle = '#f5f0e0';
-      ctx.beginPath(); ctx.moveTo(shipX + 4, shipY - 62); ctx.quadraticCurveTo(shipX + 52, shipY - 40, shipX + 4, shipY - 12); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(shipX + 6, shipY - 93); ctx.quadraticCurveTo(shipX + 78, shipY - 60, shipX + 6, shipY - 18); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#e5483f';
-      ctx.beginPath(); ctx.moveTo(shipX - 4, shipY - 66); ctx.lineTo(shipX - 30, shipY - 58); ctx.lineTo(shipX - 4, shipY - 50); ctx.closePath(); ctx.fill();
-      text(ctx, 'RESCUE SHIP', shipX, shipY - 84, 13, '#ffd166', 'center');
+      ctx.beginPath(); ctx.moveTo(shipX - 6, shipY - 99); ctx.lineTo(shipX - 45, shipY - 87); ctx.lineTo(shipX - 6, shipY - 75); ctx.closePath(); ctx.fill();
+      text(ctx, 'RESCUE SHIP', shipX + 1, shipY - 117, 16, '#1a1a1a', 'center', '900');
+      text(ctx, 'RESCUE SHIP', shipX, shipY - 118, 16, '#ffd166', 'center', '900');
     }
   }
   // The wrecked ship's timbers near the camp — Mara's story, drawn on the ground.
@@ -235,10 +263,12 @@ function drawBuildings(ctx, game, cam) {
         ctx.fillStyle = '#ffd166';
         ctx.beginPath(); ctx.moveTo(b.x, b.y - 22 - flick); ctx.quadraticCurveTo(b.x + 8, b.y - 4, b.x, b.y + 4); ctx.quadraticCurveTo(b.x - 8, b.y - 4, b.x, b.y - 22 - flick); ctx.fill();
         if (big) {
-          ctx.fillStyle = 'rgba(200,200,200,0.35)';
+          ctx.fillStyle = 'rgba(190,190,190,0.5)';
           ctx.beginPath(); ctx.ellipse(b.x + 10, b.y - 90 - Math.sin(game.animTime * 2) * 6, 14, 46, 0.15, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(220,220,220,0.25)';
+          ctx.fillStyle = 'rgba(210,210,210,0.38)';
           ctx.beginPath(); ctx.ellipse(b.x + 26, b.y - 150, 18, 56, 0.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(210,210,210,0.3)';
+          ctx.beginPath(); ctx.ellipse(b.x + 44, b.y - 215, 22, 62, 0.25, 0, Math.PI * 2); ctx.fill();
         }
       }
       text(ctx, b.kind === 'signal' ? 'SIGNAL FIRE' : 'CAMPFIRE', b.x, b.y + 42, 11, '#ffffff', 'center');
@@ -299,8 +329,8 @@ function drawWolves(ctx, game) {
     // Red eyes — the threat you can read in the dark.
     const ex = w.x + Math.cos(ang) * 26 * s, ey = w.y + Math.sin(ang) * 11 * s;
     ctx.fillStyle = '#ff2e2e';
-    ctx.beginPath(); ctx.arc(ex + Math.cos(ang + 1.2) * 5, ey + Math.sin(ang + 1.2) * 5, 3, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(ex + Math.cos(ang - 1.2) * 5, ey + Math.sin(ang - 1.2) * 5, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ex + Math.cos(ang + 1.2) * 5, ey + Math.sin(ang + 1.2) * 5, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ex + Math.cos(ang - 1.2) * 5, ey + Math.sin(ang - 1.2) * 5, 3.5, 0, Math.PI * 2); ctx.fill();
     if (w.flash > 0) {
       ctx.fillStyle = 'rgba(255,255,255,0.6)';
       ctx.beginPath(); ctx.ellipse(w.x, w.y, 26 * s, 13 * s, ang, 0, Math.PI * 2); ctx.fill();
@@ -449,7 +479,7 @@ function drawWeather(ctx, game) {
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 16); ctx.stroke();
     }
   } else if (world.weather === 'fog') {
-    ctx.fillStyle = 'rgba(220,228,235,0.16)';
+    ctx.fillStyle = 'rgba(220,228,235,0.10)';
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
     ctx.fillStyle = 'rgba(220,228,235,0.10)';
     for (let i = 0; i < 5; i += 1) {
@@ -521,10 +551,11 @@ function drawHud(ctx, game) {
   }
   text(ctx, `WEATHER: ${world.weather.toUpperCase()}${world.weather === 'rain' ? ' — FIRE −20%' : ''}`, VIEW.width - 296, world.phase === 'night' || world.phase === 'dusk' ? 176 : 132, 13, '#9ecfff');
   // Minimap, bottom left — round, clean, campfire orange, player red.
-  const mmX = 92, mmY = VIEW.height - 92, mmR = 74;
+  // Lifted so its label never clips off the bottom of the frame.
+  const mmX = 92, mmY = VIEW.height - 100, mmR = 74;
   ctx.save();
   ctx.beginPath(); ctx.arc(mmX, mmY, mmR, 0, Math.PI * 2); ctx.clip();
-  ctx.fillStyle = 'rgba(20,40,24,0.9)';
+  ctx.fillStyle = 'rgba(30,62,34,0.94)';
   ctx.fillRect(mmX - mmR, mmY - mmR, mmR * 2, mmR * 2);
   const scale = (mmR * 2) / WORLD.width;
   ctx.fillStyle = '#e9d18c';
@@ -534,8 +565,8 @@ function drawHud(ctx, game) {
   for (const n of world.nodes) {
     if (!n.alive) continue;
     if (n.kind !== 'tree' && n.kind !== 'berry' && n.kind !== 'rock') continue;
-    ctx.fillStyle = n.kind === 'tree' ? '#2f7d32' : n.kind === 'berry' ? '#e5486f' : '#9aa3ad';
-    ctx.fillRect(mmX - mmR + n.x * scale - 1.5, mmY - mmR + n.y * scale - 1.5, 3, 3);
+    ctx.fillStyle = n.kind === 'tree' ? '#3fae4a' : n.kind === 'berry' ? '#ff6b8f' : '#c3ccd4';
+    ctx.fillRect(mmX - mmR + n.x * scale - 2, mmY - mmR + n.y * scale - 2, 4, 4);
   }
   for (const b of world.buildings) {
     ctx.fillStyle = b.kind === 'signal' ? '#ffd166' : '#ff7a2f';
@@ -552,9 +583,10 @@ function drawHud(ctx, game) {
   ctx.strokeStyle = 'rgba(255,214,130,0.8)'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(mmX, mmY, mmR, 0, Math.PI * 2); ctx.stroke();
   text(ctx, 'EMBERFALL ISLE', mmX, mmY + mmR + 14, 11, '#ffffff', 'center');
-  // Bottom centre: hearts + hunger + hotbar.
+  // Bottom centre: hearts + hunger + hotbar. The resource name sits BELOW
+  // each slot, inside the panel — never clipped by the panel's top edge.
   const hbY = VIEW.height - 58;
-  panel(ctx, 300, hbY - 8, 680, 56, 0.78);
+  panel(ctx, 300, hbY - 8, 680, 64, 0.78);
   for (let i = 0; i < p.maxHp; i += 1) drawHeart(ctx, 330 + i * 30, hbY + 20, 11, i < Math.floor(p.hp));
   text(ctx, 'HP', 330, hbY - 2, 11, '#ffffff', 'center');
   ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(500, hbY + 6, 150, 14);
@@ -572,10 +604,10 @@ function drawHud(ctx, game) {
     ctx.fillStyle = RESOURCE_COLORS[key];
     ctx.beginPath(); ctx.arc(x + 20, hbY + 14, 8, 0, Math.PI * 2); ctx.fill();
     text(ctx, String(p.inv[key] || 0), x + 20, hbY + 32, 12, '#ffffff', 'center');
-    text(ctx, RESOURCE_NAMES[key].slice(0, 4), x + 20, hbY - 10, 9, '#ffffff', 'center');
+    text(ctx, RESOURCE_NAMES[key].slice(0, 4), x + 20, hbY + 48, 9, '#ffffff', 'center');
   });
   // Feats counter, bottom right.
-  panel(ctx, VIEW.width - 210, hbY - 8, 200, 56, 0.78);
+  panel(ctx, VIEW.width - 210, hbY - 8, 200, 64, 0.78);
   text(ctx, `🏆 FEATS ${game.feats.unlocked.length}/${FEATS.length}`, VIEW.width - 110, hbY + 12, 14, '#ffd166', 'center');
   text(ctx, `WOLVES ${world.stats.wolvesSlain}  •  WOOD ${world.stats.woodChopped}`, VIEW.width - 110, hbY + 34, 11, '#ffffff', 'center');
   // Toasts, top right under the threat panel — or on the left while the

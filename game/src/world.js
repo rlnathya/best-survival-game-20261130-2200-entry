@@ -131,7 +131,8 @@ export function applyDawn(world) {
 
 export function wolvesForNight(night) {
   if (night <= 0) return 0;
-  return 4 + night; // night 1: 5 wolves, night 5: 9 wolves
+  return 4 + night; // night 1: 5 wolves, night 5: 9 wolves (v2 reverted: 3+night
+  // overshot the bot to 20/24 rescued — the ease comes from wolf speed instead)
 }
 
 export function alphaForNight(night) {

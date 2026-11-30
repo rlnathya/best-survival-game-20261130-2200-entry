@@ -191,6 +191,7 @@ console.log('== win & lose ==');
   Object.assign(g3.player.inv, { wood: 20, stone: 10, berry: 4, fiber: 4, meat: 0, herb: 0, flint: 0, honey: 0 });
   stepTo(g3, 71);
   g3.player.hp = 1; // set after reaching night: regen would refill it during the day
+  g3.player.invuln = 0; // a bite during stepTo can leave i-frames up; the test bite must land
   const w = g3.world.wolves[0];
   w.x = g3.player.x + 20; w.y = g3.player.y; w.state = 'lunge'; w.stateT = 0;
   w.lungeX = -1; w.lungeY = 0;

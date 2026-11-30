@@ -49,22 +49,27 @@ function stageDay(game) {
   placeBuilding(game, 'torch', WORLD.campX + 90, WORLD.campY + 120);
   placeBuilding(game, 'spike', WORLD.campX - 60, WORLD.campY - 130);
   const tree = findTreeNear(game, WORLD.campX + 130, WORLD.campY + 60);
+  let chopX = 0, chopY = 0;
   if (tree) {
+    chopX = tree.x; chopY = tree.y;
     game.player.x = tree.x - 58; game.player.y = tree.y + 10;
     game.player.facing = 0;
     game.player.attackFlash = 0.18; game.player.swingTimer = 0.18;
     addFloater(game.particles, tree.x, tree.y - 40, '+2 WOOD', '#ffffff');
     spawnBurst(game.particles, tree.x, tree.y - 10, '#7ec850', 10, 150, 0.5, 4, 260);
   }
-  // Two wolves watching from the treeline — the threat is visible in daylight.
-  const w1 = makeWolf(game, game.player.x + 380, game.player.y - 170, false);
-  const w2 = makeWolf(game, game.player.x - 360, game.player.y - 190, false);
+  // Two wolves watching from the treeline — close enough to read as a threat.
+  const w1 = makeWolf(game, game.player.x + 300, game.player.y - 130, false);
+  const w2 = makeWolf(game, game.player.x - 300, game.player.y - 150, false);
   game.world.wolves.push(w1, w2);
   game.player.hp = 5; game.player.hunger = 82;
   game.world.stats.woodChopped = 14; game.world.stats.wolvesSlain = 2;
   showBanner(game, 'THE PACK STIRS AT DUSK', 'Chop wood. Build. Be ready when the light dies.', 999);
   sayLine(game, 'Day 2 — The fire held last night. Today I build higher walls.', 999);
   settle(game, 0.4);
+  // Clear the "BUILT!" floaters from staging so only the chop reads on screen.
+  game.particles.floaters.length = 0;
+  if (tree) addFloater(game.particles, chopX, chopY - 40, '+2 WOOD', '#ffffff');
   // Re-assert the staged banner/dialog after settling (steps tick them down).
   showBanner(game, 'THE PACK STIRS AT DUSK', 'Chop wood. Build. Be ready when the light dies.', 999);
   sayLine(game, 'Day 2 — The fire held last night. Today I build higher walls.', 999);
@@ -82,17 +87,21 @@ function stageNight(game) {
   placeBuilding(game, 'torch', WORLD.campX + 120, WORLD.campY + 120);
   placeBuilding(game, 'spike', WORLD.campX - 120, WORLD.campY);
   placeBuilding(game, 'spike', WORLD.campX + 120, WORLD.campY);
-  game.player.x = WORLD.campX - 20; game.player.y = WORLD.campY + 40;
+  game.player.x = WORLD.campX - 70; game.player.y = WORLD.campY + 70;
   game.player.hasTorch = true;
   game.player.hp = 4; game.player.hunger = 58;
   game.world.stats.nightsSurvived = 2; game.world.stats.wolvesSlain = 6;
   // The alpha and his pack, staged at the firelight's edge, below the banner.
-  const alpha = makeWolf(game, WORLD.campX + 180, WORLD.campY + 40, true);
+  // ASH stands down-LEFT of the fire so his red lunge lane runs horizontally
+  // across open ground — never behind the banner, never across the CAMPFIRE
+  // label (which Mara herself used to cover), and his name bar sits in the
+  // clear below the quest panel.
+  const alpha = makeWolf(game, WORLD.campX - 260, WORLD.campY + 80, true);
   alpha.name = 'ASH, THE GREY ALPHA'; alpha.hp = 26; alpha.maxHp = 40;
   alpha.state = 'warn'; alpha.warnT = 0.7; alpha.stateT = 0;
-  const w1 = makeWolf(game, WORLD.campX - 300, WORLD.campY - 60, false);
-  const w2 = makeWolf(game, WORLD.campX + 320, WORLD.campY + 80, false);
-  const w3 = makeWolf(game, WORLD.campX - 320, WORLD.campY + 120, false);
+  const w1 = makeWolf(game, WORLD.campX - 240, WORLD.campY - 80, false);
+  const w2 = makeWolf(game, WORLD.campX + 260, WORLD.campY + 100, false);
+  const w3 = makeWolf(game, WORLD.campX - 260, WORLD.campY + 140, false);
   game.world.wolves.push(alpha, w1, w2, w3);
   game.world.nightSpawned = true;
   showBanner(game, 'ASH, THE GREY ALPHA IS HERE', 'Watch the red lane — dodge the lunge!', 999);
@@ -130,6 +139,9 @@ function stageCraft(game) {
   settle(game, 0.3);
   game.craftOpen = true;
   game.particles.floaters.length = 0;
+  // Drop the generic start banner: the craft panel + toasts carry this frame,
+  // and the banner's right edge used to hide under the panel.
+  game.banner = null;
   // The real FEAT UNLOCKED toast fires from unlockFeats during settle; only
   // the crafted line is staged by hand, once.
   if (res.ok) showToast(game, 'CRAFTED: STONE AXE', '#ffd166');
