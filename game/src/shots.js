@@ -1,0 +1,169 @@
+// Screenshot staging for EMBERFALL. Each scene builds its frame from the real
+// game — real crafting, real building, real wolf spawns, real rendering —
+// then freezes it, so the screenshot is what the game truly looks like.
+// ?shot=day|night|craft|dawn with ?seed=.
+import { WORLD } from './config.js';
+import { createInput, clearPressed } from './input.js';
+import { createGame, startPlay, showBanner, sayLine, showToast } from './game.js';
+import { craftRecipe } from './craft.js';
+import { placeBuilding } from './build.js';
+import { makeWolf } from './wolf.js';
+import { stepGame } from './game.js';
+import { addFloater, spawnBurst } from './particles.js';
+import { nearestNode } from './world.js';
+
+const STEP = 1 / 60;
+
+function settle(game, seconds) {
+  const input = createInput();
+  const steps = Math.round(seconds / STEP);
+  for (let i = 0; i < steps; i += 1) {
+    stepGame(game, input, STEP);
+    clearPressed(input);
+  }
+}
+
+function give(game, inv) {
+  for (const key of Object.keys(inv)) game.player.inv[key] = inv[key];
+}
+
+function findTreeNear(game, x, y) {
+  let best = null, bestD = Infinity;
+  for (const n of game.world.nodes) {
+    if (!n.alive || n.kind !== 'tree') continue;
+    const d = Math.hypot(n.x - x, n.y - y);
+    if (d < bestD) { best = n; bestD = d; }
+  }
+  return best;
+}
+
+function stageDay(game) {
+  // COVER: bright midday, Mara chopping by the campfire, walls and torches up,
+  // two wolf silhouettes at the forest edge, the dusk banner overhead.
+  game.world.day = 2; game.world.time = 30; game.world.phase = 'day'; game.world.weather = 'clear';
+  give(game, { wood: 24, stone: 9, berry: 6, fiber: 5, meat: 2, herb: 2, flint: 1, honey: 1 });
+  placeBuilding(game, 'wall', WORLD.campX - 120, WORLD.campY - 60);
+  placeBuilding(game, 'wall', WORLD.campX - 120, WORLD.campY + 30);
+  placeBuilding(game, 'wall', WORLD.campX + 120, WORLD.campY - 60);
+  placeBuilding(game, 'torch', WORLD.campX - 90, WORLD.campY + 120);
+  placeBuilding(game, 'torch', WORLD.campX + 90, WORLD.campY + 120);
+  placeBuilding(game, 'spike', WORLD.campX - 60, WORLD.campY - 130);
+  const tree = findTreeNear(game, WORLD.campX + 130, WORLD.campY + 60);
+  if (tree) {
+    game.player.x = tree.x - 58; game.player.y = tree.y + 10;
+    game.player.facing = 0;
+    game.player.attackFlash = 0.18; game.player.swingTimer = 0.18;
+    addFloater(game.particles, tree.x, tree.y - 40, '+2 WOOD', '#ffffff');
+    spawnBurst(game.particles, tree.x, tree.y - 10, '#7ec850', 10, 150, 0.5, 4, 260);
+  }
+  // Two wolves watching from the treeline — the threat is visible in daylight.
+  const w1 = makeWolf(game, game.player.x + 380, game.player.y - 170, false);
+  const w2 = makeWolf(game, game.player.x - 360, game.player.y - 190, false);
+  game.world.wolves.push(w1, w2);
+  game.player.hp = 5; game.player.hunger = 82;
+  game.world.stats.woodChopped = 14; game.world.stats.wolvesSlain = 2;
+  showBanner(game, 'THE PACK STIRS AT DUSK', 'Chop wood. Build. Be ready when the light dies.', 999);
+  sayLine(game, 'Day 2 — The fire held last night. Today I build higher walls.', 999);
+  settle(game, 0.4);
+  // Re-assert the staged banner/dialog after settling (steps tick them down).
+  showBanner(game, 'THE PACK STIRS AT DUSK', 'Chop wood. Build. Be ready when the light dies.', 999);
+  sayLine(game, 'Day 2 — The fire held last night. Today I build higher walls.', 999);
+}
+
+function stageNight(game) {
+  // NIGHT 3: rain, firelight, ASH the grey alpha with his pack at the edge of
+  // the light, a red telegraph lane, Mara behind her wall with a torch.
+  game.world.day = 3; game.world.time = 78; game.world.phase = 'night'; game.world.weather = 'rain';
+  give(game, { wood: 20, stone: 10, berry: 4, fiber: 4, meat: 3, herb: 3, flint: 2, honey: 0 });
+  // Walls, torches and spikes ring the fire — all below the banner line.
+  placeBuilding(game, 'wall', WORLD.campX - 180, WORLD.campY - 40);
+  placeBuilding(game, 'wall', WORLD.campX + 180, WORLD.campY - 40);
+  placeBuilding(game, 'torch', WORLD.campX - 120, WORLD.campY + 120);
+  placeBuilding(game, 'torch', WORLD.campX + 120, WORLD.campY + 120);
+  placeBuilding(game, 'spike', WORLD.campX - 120, WORLD.campY);
+  placeBuilding(game, 'spike', WORLD.campX + 120, WORLD.campY);
+  game.player.x = WORLD.campX - 20; game.player.y = WORLD.campY + 40;
+  game.player.hasTorch = true;
+  game.player.hp = 4; game.player.hunger = 58;
+  game.world.stats.nightsSurvived = 2; game.world.stats.wolvesSlain = 6;
+  // The alpha and his pack, staged at the firelight's edge, below the banner.
+  const alpha = makeWolf(game, WORLD.campX + 180, WORLD.campY + 40, true);
+  alpha.name = 'ASH, THE GREY ALPHA'; alpha.hp = 26; alpha.maxHp = 40;
+  alpha.state = 'warn'; alpha.warnT = 0.7; alpha.stateT = 0;
+  const w1 = makeWolf(game, WORLD.campX - 300, WORLD.campY - 60, false);
+  const w2 = makeWolf(game, WORLD.campX + 320, WORLD.campY + 80, false);
+  const w3 = makeWolf(game, WORLD.campX - 320, WORLD.campY + 120, false);
+  game.world.wolves.push(alpha, w1, w2, w3);
+  game.world.nightSpawned = true;
+  showBanner(game, 'ASH, THE GREY ALPHA IS HERE', 'Watch the red lane — dodge the lunge!', 999);
+  sayLine(game, 'ASH is coming. The grey alpha hunts at dusk. Keep the wall between us.', 999);
+  settle(game, 0.25);
+  // Clear the "BUILT!" floaters so they never pile onto the boss bar.
+  game.particles.floaters.length = 0;
+  showBanner(game, 'ASH, THE GREY ALPHA IS HERE', 'Watch the red lane — dodge the lunge!', 999);
+  sayLine(game, 'ASH is coming. The grey alpha hunts at dusk. Keep the wall between us.', 999);
+  // Keep the alpha mid-warning after settling.
+  alpha.state = 'warn'; alpha.warnT = 0.7;
+}
+
+function stageCraft(game) {
+  // CRAFTING: the panel open at the campfire, workbench built, a fresh axe
+  // crafted and the feat toast still on screen.
+  game.world.day = 2; game.world.time = 26; game.world.phase = 'day'; game.world.weather = 'clear';
+  give(game, { wood: 16, stone: 10, berry: 7, fiber: 6, meat: 3, herb: 4, flint: 2, honey: 1 });
+  // Workbench, wall and torch on the LEFT of the campfire, clear of the panel.
+  placeBuilding(game, 'workbench', WORLD.campX - 160, WORLD.campY + 60);
+  placeBuilding(game, 'wall', WORLD.campX - 130, WORLD.campY - 80);
+  placeBuilding(game, 'torch', WORLD.campX - 200, WORLD.campY - 40);
+  game.player.x = WORLD.campX - 40; game.player.y = WORLD.campY + 70;
+  game.player.facing = Math.PI / 4;
+  const axe = { id: 'axe', name: 'STONE AXE', cost: { wood: 3, stone: 2 }, needs: null, gives: { axe: 1 } };
+  const res = craftRecipe(axe, game.player.inv, game.stash, game.world.buildings);
+  if (res.ok) {
+    game.flags.axeCrafted = true;
+    game.world.stats.recipesCrafted += 1;
+  }
+  game.craftOpen = true;
+  game.selectedRecipe = 0;
+  game.player.hp = 5; game.player.hunger = 88;
+  sayLine(game, 'Day 2 — A real axe. The trees will fall twice as fast now.', 999);
+  settle(game, 0.3);
+  game.craftOpen = true;
+  game.particles.floaters.length = 0;
+  // The real FEAT UNLOCKED toast fires from unlockFeats during settle; only
+  // the crafted line is staged by hand, once.
+  if (res.ok) showToast(game, 'CRAFTED: STONE AXE', '#ffd166');
+  sayLine(game, 'Day 2 — A real axe. The trees will fall twice as fast now.', 999);
+}
+
+function stageDawn(game) {
+  // DAWN OF DAY 5: pink-gold sky, morning fog, the signal fire smoking on the
+  // beach, and the rescue ship on the horizon. One more night to go.
+  game.world.day = 5; game.world.time = 96; game.world.phase = 'dawn'; game.world.weather = 'fog';
+  give(game, { wood: 30, stone: 12, berry: 5, fiber: 4, meat: 2, herb: 3, flint: 2, honey: 1 });
+  placeBuilding(game, 'signal', 1560, 2140);
+  placeBuilding(game, 'wall', 1380, 2120);
+  placeBuilding(game, 'torch', 1420, 2200);
+  game.player.x = 1450; game.player.y = 2210;
+  game.player.facing = Math.PI / 2;
+  game.player.hp = 5; game.player.hunger = 74;
+  game.world.stats.nightsSurvived = 4; game.world.stats.wolvesSlain = 14; game.world.stats.alphasSlain = 1;
+  game.flags.ashSlain = true;
+  game.feats.unlocked = ['first-axe', 'first-wall', 'first-torch', 'first-meal', 'first-night', 'woodcutter', 'stonebreaker', 'berry-rush', 'honey-hunter', 'herbalist', 'builder', 'alpha-slayer', 'night3', 'signal-keeper'];
+  showBanner(game, 'DAY 5 — THE SHIP IS COMING', 'One more night. Hold the fire until dawn.', 999);
+  sayLine(game, 'Day 5 — One more night. The ship is coming.', 999);
+  settle(game, 0.4);
+  game.particles.floaters.length = 0;
+  showBanner(game, 'DAY 5 — THE SHIP IS COMING', 'One more night. Hold the fire until dawn.', 999);
+  sayLine(game, 'Day 5 — One more night. The ship is coming.', 999);
+}
+
+export function stageShot(name, game) {
+  game.screen = 'play';
+  startPlay(game);
+  if (name === 'night') stageNight(game);
+  else if (name === 'craft') stageCraft(game);
+  else if (name === 'dawn') stageDawn(game);
+  else stageDay(game);
+  return game;
+}
