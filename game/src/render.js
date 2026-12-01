@@ -206,6 +206,33 @@ function drawTerrain(ctx, game, cam) {
         ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - 4, ty - 12); ctx.moveTo(tx + 3, ty); ctx.lineTo(tx + 6, ty - 11); ctx.stroke();
       }
     }
+    // Staged beach props (world.stagedBeach, set only by screenshot staging
+    // — empty in normal play): a shell, a starfish and driftwood planted
+    // where the hash props leave a hole, drawn with the same shapes as the
+    // hash props above so the beach reads as one place.
+    for (const p of world.stagedBeach || []) {
+      if (p.x < x0 - 40 || p.x > x1 + 40 || p.y < WORLD.beachY || p.y > WORLD.waterY) continue;
+      if (p.kind === 'shell') {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.15)';
+        ctx.beginPath(); ctx.arc(p.x + 1, p.y + 1, 7, 0, Math.PI); ctx.fill();
+      } else if (p.kind === 'starfish') {
+        ctx.fillStyle = '#ff8c42';
+        ctx.beginPath();
+        for (let i = 0; i < 5; i += 1) {
+          const a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
+          const a2 = a + Math.PI / 5;
+          if (i === 0) ctx.moveTo(p.x + Math.cos(a) * 8, p.y + Math.sin(a) * 8);
+          else ctx.lineTo(p.x + Math.cos(a) * 8, p.y + Math.sin(a) * 8);
+          ctx.lineTo(p.x + Math.cos(a2) * 3.5, p.y + Math.sin(a2) * 3.5);
+        }
+        ctx.closePath(); ctx.fill();
+      } else if (p.kind === 'driftwood') {
+        ctx.fillStyle = '#7a5230';
+        ctx.fillRect(p.x - 16, p.y - 3, 32, 6);
+      }
+    }
     // Wet sand darkens at the waterline.
     ctx.fillStyle = '#dcc184';
     ctx.fillRect(x0, WORLD.waterY - 26, x1 - x0, 26);
@@ -415,8 +442,10 @@ function drawWolves(ctx, game) {
     }
     if (w.alpha) {
       // Dark pill behind the name + HP bar — it must read over trees, grass,
-      // firelight, anything the alpha happens to stand in front of.
-      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      // firelight, anything the alpha happens to stand in front of. v6: the
+      // backing goes 0.65 -> 0.85 — the red lunge lane used to show through
+      // the pill and cross the name text.
+      ctx.fillStyle = 'rgba(0,0,0,0.85)';
       roundRect(ctx, w.x - 78, w.y - 58, 156, 30, 8); ctx.fill();
       text(ctx, w.name, w.x, w.y - 44, 13, '#ffd166', 'center');
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(w.x - 40, w.y - 40, 80, 7);
@@ -539,6 +568,11 @@ function drawWeather(ctx, game) {
   const world = game.world;
   // Warm tint sells the hour: gold-pink at dawn, orange at dusk. v4: the
   // dawn tint is stronger (0.15 washed out to pale olive in the v3 shot).
+  // v6 A/B (tint 0.26 vs 0.22, side by side + mean colour): 0.26 is only
+  // +5 red on the grass and identical on the sand — not clearly better, so
+  // the v5 value 0.22 stays. The dawn paleness comes from the ground colour
+  // and fog, not the tint; pushing the tint further would only wash the
+  // frame. Diminishing returns — leave it.
   if (world.phase === 'dawn') {
     ctx.fillStyle = 'rgba(255,170,110,0.22)';
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);

@@ -121,7 +121,11 @@ function stageNight(game) {
   placeBuilding(game, 'wall', WORLD.campX - 180, WORLD.campY - 40);
   placeBuilding(game, 'wall', WORLD.campX + 180, WORLD.campY - 40);
   placeBuilding(game, 'torch', WORLD.campX - 120, WORLD.campY + 120);
-  placeBuilding(game, 'torch', WORLD.campX + 120, WORLD.campY + 120);
+  // v6: the right torch moves off the symmetric spot (1420,1420) to
+  // (1360,1500) — at the old spot its flame + embers sat 54 px from ASH's
+  // warn "!" disc and crowded it; here the gap is 109 px (probe). The spot
+  // is clear of nodes, buildings and the red lunge lane.
+  placeBuilding(game, 'torch', 1360, 1500);
   placeBuilding(game, 'spike', WORLD.campX - 120, WORLD.campY);
   placeBuilding(game, 'spike', WORLD.campX + 120, WORLD.campY);
   game.player.x = WORLD.campX - 70; game.player.y = WORLD.campY + 70;
@@ -162,6 +166,12 @@ function stageCraft(game) {
   placeBuilding(game, 'workbench', WORLD.campX - 160, WORLD.campY + 60);
   placeBuilding(game, 'wall', WORLD.campX - 130, WORLD.campY - 80);
   placeBuilding(game, 'torch', WORLD.campX - 200, WORLD.campY - 40);
+  // v6: the left-middle grass (screen x 120..380, y 440..560) reads as a
+  // void — minimap below, feat pills above, nothing between. Plant a tree
+  // and a berry bush there. Both spots are clear of nodes, buildings, the
+  // minimap and the dialog box (probe).
+  stageNode(game, 'tree', 800, 1500);
+  stageNode(game, 'berry', 950, 1540);
   game.player.x = WORLD.campX - 40; game.player.y = WORLD.campY + 70;
   game.player.facing = Math.PI / 4;
   const axe = { id: 'axe', name: 'STONE AXE', cost: { wood: 3, stone: 2 }, needs: null, gives: { axe: 1 } };
@@ -197,8 +207,27 @@ function stageDawn(game) {
   // v4: one spike and one more torch guard the signal fire, so the "built"
   // side of the dawn frame reads as a defended camp, not one lonely fire.
   // Both spots were checked clear of nodes at seed 7.
-  placeBuilding(game, 'spike', 1600, 2200);
+  // v6: the spike moves (1600,2200) -> (1700,2200) — at the old spot its
+  // first triangle hid the final "E" of the SIGNAL FIRE label (crop 3x);
+  // here it sits ~77 px clear of the label's right end (probe). NOTE: the
+  // first v6 try (1680,2240) silently failed to place — canPlaceAt rejects
+  // y > beachY-40 = 2210 after the 46 px grid snap (2240 snaps to 2254).
+  // (1700,2200) snaps to (1702,2208), inside the limit, and is clear of
+  // nodes, the signal fire and the torch (probe).
+  placeBuilding(game, 'spike', 1700, 2200);
   placeBuilding(game, 'torch', 1660, 2140);
+  // v6: the hash-driven beach props leave a real hole in the mid-right sand
+  // (world x 1610..1910, y 2280..2350 — columns 1610/1680/1890 draw no
+  // row-1 prop and almost no row-2 prop, probe). Plant three staged props
+  // in the hole: shell, starfish, driftwood. Each spot is clear of the
+  // nearest hash prop (>=26 px), of the RESCUE SHIP label above y 480, and
+  // of the dialog box and the ship (probe). Drawn by render.js from
+  // world.stagedBeach; empty in normal play, so gameplay is untouched.
+  game.world.stagedBeach = [
+    { kind: 'shell', x: 1610, y: 2300 },
+    { kind: 'starfish', x: 1810, y: 2300 },
+    { kind: 'driftwood', x: 1860, y: 2290 },
+  ];
   // v5: the upper grass half still reads empty — its few nodes are small
   // (fiber tufts) or hide behind the banner. Plant five real nodes in the
   // free grass: three above the banner, two in the lower-left grass. Each
