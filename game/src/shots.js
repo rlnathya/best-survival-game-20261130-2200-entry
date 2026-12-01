@@ -2,7 +2,7 @@
 // game — real crafting, real building, real wolf spawns, real rendering —
 // then freezes it, so the screenshot is what the game truly looks like.
 // ?shot=day|night|craft|dawn with ?seed=.
-import { WORLD } from './config.js';
+import { WORLD, NODE_HP } from './config.js';
 import { createInput, clearPressed } from './input.js';
 import { createGame, startPlay, showBanner, sayLine, showToast } from './game.js';
 import { craftRecipe } from './craft.js';
@@ -27,6 +27,24 @@ function give(game, inv) {
   for (const key of Object.keys(inv)) game.player.inv[key] = inv[key];
 }
 
+// Hide one world node at an exact spot (staging only — the node is still
+// part of the real island in normal play). Used when a node happens to sit
+// behind a translucent HUD panel and shows through as a smudge.
+function hideNodeAt(game, x, y) {
+  for (const n of game.world.nodes) {
+    if (n.alive && Math.abs(n.x - x) < 6 && Math.abs(n.y - y) < 6) n.alive = false;
+  }
+}
+
+// Plant one extra node for a staged scene — a real node, drawn by the real
+// renderer, placed where the frame is empty (never behind a panel/banner).
+function stageNode(game, kind, x, y) {
+  game.world.nodes.push({
+    kind, x, y, hp: NODE_HP[kind], maxHp: NODE_HP[kind],
+    sway: 0.7, alive: true, respawnIn: 0,
+  });
+}
+
 function findTreeNear(game, x, y) {
   let best = null, bestD = Infinity;
   for (const n of game.world.nodes) {
@@ -42,6 +60,14 @@ function stageDay(game) {
   // two wolf silhouettes at the forest edge, the dusk banner overhead.
   game.world.day = 2; game.world.time = 30; game.world.phase = 'day'; game.world.weather = 'clear';
   give(game, { wood: 24, stone: 9, berry: 6, fiber: 5, meat: 2, herb: 2, flint: 1, honey: 1 });
+  // v5: four nodes sit in the top strip behind the translucent HUD panels
+  // (berry 1290,989 hangs off the left panel's edge like a smudge; berry
+  // 1421,988 and fiber 1259,990 sit behind the centre banner; tree 991,969
+  // behind the left panel). Hide them so the cover's top bar reads clean.
+  hideNodeAt(game, 1290, 989);
+  hideNodeAt(game, 1421, 988);
+  hideNodeAt(game, 1259, 990);
+  hideNodeAt(game, 991, 969);
   placeBuilding(game, 'wall', WORLD.campX - 120, WORLD.campY - 60);
   placeBuilding(game, 'wall', WORLD.campX - 120, WORLD.campY + 30);
   placeBuilding(game, 'wall', WORLD.campX + 120, WORLD.campY - 60);
@@ -71,6 +97,16 @@ function stageDay(game) {
   // Clear the "BUILT!" floaters from staging so only the chop reads on screen.
   game.particles.floaters.length = 0;
   if (tree) addFloater(game.particles, chopX, chopY - 40, '+2 WOOD', '#ffffff');
+  // v5: the staged frame is frozen (main.js never steps after staging), so
+  // re-assert the swing here and it stays visible: Mara mid-chop, axe arc
+  // out, fresh wood chips flying. The old 0.18 s flash died during settle.
+  // Facing is re-asserted too: settle re-aims Mara at the default mouse
+  // position (upper-left), which put the arc on the wrong side of the tree.
+  if (tree) {
+    game.player.facing = 0;
+    game.player.attackFlash = 0.18; game.player.swingTimer = 0.18;
+    spawnBurst(game.particles, tree.x, tree.y - 10, '#7ec850', 10, 150, 0.5, 4, 260);
+  }
   // Re-assert the staged banner/dialog after settling (steps tick them down).
   showBanner(game, 'THE PACK STIRS AT DUSK', 'Chop wood. Build. Be ready when the light dies.', 999);
   sayLine(game, 'Day 2 — The fire held last night. Today I build higher walls.', 999);
@@ -163,6 +199,15 @@ function stageDawn(game) {
   // Both spots were checked clear of nodes at seed 7.
   placeBuilding(game, 'spike', 1600, 2200);
   placeBuilding(game, 'torch', 1660, 2140);
+  // v5: the upper grass half still reads empty — its few nodes are small
+  // (fiber tufts) or hide behind the banner. Plant five real nodes in the
+  // free grass: three above the banner, two in the lower-left grass. Each
+  // spot was checked clear of existing nodes, panels and the banner (probe).
+  stageNode(game, 'tree', 1210, 1960);
+  stageNode(game, 'berry', 1460, 1950);
+  stageNode(game, 'tree', 1710, 1960);
+  stageNode(game, 'tree', 960, 2190);
+  stageNode(game, 'berry', 1150, 2150);
   game.player.x = 1450; game.player.y = 2210;
   game.player.facing = Math.PI / 2;
   game.player.hp = 5; game.player.hunger = 74;

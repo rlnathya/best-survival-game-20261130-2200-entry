@@ -219,6 +219,9 @@ function drawTerrain(ctx, game, cam) {
       ctx.fillRect(shipX - 6, shipY - 99, 12, 99);
       ctx.fillStyle = '#f5f0e0';
       ctx.beginPath(); ctx.moveTo(shipX + 6, shipY - 93); ctx.quadraticCurveTo(shipX + 78, shipY - 60, shipX + 6, shipY - 18); ctx.closePath(); ctx.fill();
+      // v5: outline the sail — near-white on pale sand it washed out; a tan
+      // edge keeps the ship readable against the beach, not just the sea.
+      ctx.strokeStyle = '#8a6f3f'; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.fillStyle = '#e5483f';
       ctx.beginPath(); ctx.moveTo(shipX - 6, shipY - 99); ctx.lineTo(shipX - 45, shipY - 87); ctx.lineTo(shipX - 6, shipY - 75); ctx.closePath(); ctx.fill();
       text(ctx, 'RESCUE SHIP', shipX + 2, shipY - 116, 18, '#1a1a1a', 'center', '900');
@@ -403,9 +406,12 @@ function drawWolves(ctx, game) {
       ctx.fillStyle = 'rgba(255,46,46,0.35)';
       ctx.beginPath(); ctx.ellipse(w.x + Math.cos(ang) * 100, w.y + Math.sin(ang) * 100, 80, 18, ang, 0, Math.PI * 2); ctx.fill();
       // Dark disc behind the "!" so it punches through trees and darkness.
+      // v5: for the alpha the disc sat exactly on the name pill's top edge
+      // (both at w.y-58) — lift it 30 px so a clear gap opens above the pill.
+      const warnY = w.y - 34 * s - (w.alpha ? 30 : 0);
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.beginPath(); ctx.arc(w.x, w.y - 34 * s, 18, 0, Math.PI * 2); ctx.fill();
-      text(ctx, '!', w.x, w.y - 34 * s, 30, '#ff2e2e', 'center', '900');
+      ctx.beginPath(); ctx.arc(w.x, warnY, 18, 0, Math.PI * 2); ctx.fill();
+      text(ctx, '!', w.x, warnY, 30, '#ff2e2e', 'center', '900');
     }
     if (w.alpha) {
       // Dark pill behind the name + HP bar — it must read over trees, grass,
