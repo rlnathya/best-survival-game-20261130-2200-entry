@@ -93,16 +93,16 @@ function stageNight(game) {
   game.player.hp = 4; game.player.hunger = 58;
   game.world.stats.nightsSurvived = 2; game.world.stats.wolvesSlain = 6;
   // The alpha and his pack, staged at the firelight's edge, below the banner.
-  // ASH stands down-LEFT of the fire so his red lunge lane runs horizontally
-  // across open ground — never behind the banner, never across the CAMPFIRE
-  // label (which Mara herself used to cover), and his name bar sits in the
-  // clear below the quest panel. His packmates keep their distance so the
-  // alpha — not a crowd — owns the frame.
-  const alpha = makeWolf(game, WORLD.campX - 230, WORLD.campY + 110, true);
+  // v4: ASH stands DOWN-RIGHT of the fire at (1460,1520) — the most open
+  // ground in the frame (248 px from the nearest tree at seed 7; the v3 spot
+  // put a tree trunk 65 px behind his body). His red lunge lane runs up-left
+  // across open ground to Mara, his name pill sits clear below the banner and
+  // above the dialog box. w2 moves down-right with him so the pack stays 2-2.
+  const alpha = makeWolf(game, 1460, 1520, true);
   alpha.name = 'ASH, THE GREY ALPHA'; alpha.hp = 26; alpha.maxHp = 40;
   alpha.state = 'warn'; alpha.warnT = 0.7; alpha.stateT = 0;
   const w1 = makeWolf(game, WORLD.campX - 240, WORLD.campY - 80, false);
-  const w2 = makeWolf(game, WORLD.campX + 260, WORLD.campY + 100, false);
+  const w2 = makeWolf(game, 1600, 1500, false);
   const w3 = makeWolf(game, WORLD.campX - 300, WORLD.campY + 170, false);
   game.world.wolves.push(alpha, w1, w2, w3);
   game.world.nightSpawned = true;
@@ -154,10 +154,15 @@ function stageDawn(game) {
   // DAWN OF DAY 5: pink-gold sky, morning fog, the signal fire smoking on the
   // beach, and the rescue ship on the horizon. One more night to go.
   game.world.day = 5; game.world.time = 96; game.world.phase = 'dawn'; game.world.weather = 'fog';
-  give(game, { wood: 30, stone: 12, berry: 5, fiber: 4, meat: 2, herb: 3, flint: 2, honey: 1 });
+  give(game, { wood: 34, stone: 14, berry: 5, fiber: 4, meat: 2, herb: 3, flint: 2, honey: 1 });
   placeBuilding(game, 'signal', 1560, 2140);
   placeBuilding(game, 'wall', 1380, 2120);
   placeBuilding(game, 'torch', 1420, 2200);
+  // v4: one spike and one more torch guard the signal fire, so the "built"
+  // side of the dawn frame reads as a defended camp, not one lonely fire.
+  // Both spots were checked clear of nodes at seed 7.
+  placeBuilding(game, 'spike', 1600, 2200);
+  placeBuilding(game, 'torch', 1660, 2140);
   game.player.x = 1450; game.player.y = 2210;
   game.player.facing = Math.PI / 2;
   game.player.hp = 5; game.player.hunger = 74;
