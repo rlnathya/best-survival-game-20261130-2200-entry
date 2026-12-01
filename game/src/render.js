@@ -25,7 +25,11 @@ function skyColors(phase, t) {
   if (phase === 'day') return { ground: '#69b455', ground2: '#5da94e', sky: '#8ecfee', fog: 'rgba(255,255,255,0)' };
   if (phase === 'dusk') return { ground: '#8a7a4a', ground2: '#7d6f42', sky: '#f2a35e', fog: 'rgba(242,163,94,0.08)' };
   if (phase === 'night') return { ground: '#2c4a3a', ground2: '#274233', sky: '#101c33', fog: 'rgba(16,28,51,0.12)' };
-  return { ground: '#79a95c', ground2: '#6d9c50', sky: '#f7c9a0', fog: 'rgba(247,201,160,0.10)' };
+  // v7: the dawn ground goes warmer and more saturated ('#79a95c' was a
+  // pale olive that the warm tint + fog washed out further — the v6 shot
+  // still read flat against the winner pattern "bright and saturated").
+  // This row is dawn-only: day/dusk/night keep their own grounds.
+  return { ground: '#8fb84e', ground2: '#7fae42', sky: '#f7c9a0', fog: 'rgba(247,201,160,0.10)' };
 }
 
 function cameraFor(game) {
@@ -343,13 +347,15 @@ function drawBuildings(ctx, game, cam) {
           // Smoke column: taller, denser, more opaque in v4 — the v3 column
           // was barely readable, and the smoke IS the rescue story. A strong
           // column also helps real play: the signal fire is a beacon.
-          ctx.fillStyle = 'rgba(190,190,190,0.62)';
+          // v7: the grey goes darker — at dawn the old '190' grey washed
+          // out against the pale grass and read as a smudge, not a column.
+          ctx.fillStyle = 'rgba(150,150,150,0.70)';
           ctx.beginPath(); ctx.ellipse(b.x + 10, b.y - 95 - Math.sin(game.animTime * 2) * 6, 16, 52, 0.15, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(210,210,210,0.5)';
+          ctx.fillStyle = 'rgba(170,170,170,0.55)';
           ctx.beginPath(); ctx.ellipse(b.x + 26, b.y - 160, 20, 62, 0.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(210,210,210,0.42)';
+          ctx.fillStyle = 'rgba(180,180,180,0.50)';
           ctx.beginPath(); ctx.ellipse(b.x + 44, b.y - 225, 24, 68, 0.25, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(210,210,210,0.34)';
+          ctx.fillStyle = 'rgba(190,190,190,0.42)';
           ctx.beginPath(); ctx.ellipse(b.x + 62, b.y - 290, 26, 60, 0.3, 0, Math.PI * 2); ctx.fill();
         }
       }
@@ -400,11 +406,13 @@ function drawWolves(ctx, game) {
     ctx.save();
     ctx.translate(w.x, w.y);
     ctx.rotate(ang);
-    ctx.fillStyle = w.alpha ? '#7d838f' : '#8b919c';
+    ctx.fillStyle = w.alpha ? '#5f656e' : '#6a7078';
     ctx.beginPath(); ctx.ellipse(0, 0, 26 * s, 13 * s, 0, 0, Math.PI * 2); ctx.fill();
     // Dark outline so the grey body reads on green grass AND in the dark.
     // v4: the alpha's outline is heavier — in v3 his body still melted into
-    // the tree behind him at night.
+    // the tree behind him at night. v7: the body itself goes darker
+    // ('#8b919c' read as a pale slug on daylight grass and vanished at
+    // contact-sheet size); the outline stays so the silhouette holds.
     ctx.strokeStyle = w.alpha ? 'rgba(0,0,0,0.7)' : 'rgba(0,0,0,0.5)'; ctx.lineWidth = w.alpha ? 3 : 2;
     ctx.beginPath(); ctx.ellipse(0, 0, 26 * s, 13 * s, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.arc(24 * s, 0, 11 * s, 0, Math.PI * 2); ctx.fill();
@@ -414,7 +422,9 @@ function drawWolves(ctx, game) {
     ctx.beginPath(); ctx.ellipse(-20 * s, 0, 12 * s, 7 * s, 0.5, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     // Red eyes — the threat you can read in the dark. Alphas glare bigger.
-    const eyeR = w.alpha ? 4.5 : 3.5;
+    // v7: normal wolves' eyes grow 3.5 -> 4.5 — at contact-sheet size the
+    // old eyes were 2 px and the pack read as grey blobs, not wolves.
+    const eyeR = w.alpha ? 5 : 4.5;
     const ex = w.x + Math.cos(ang) * 26 * s, ey = w.y + Math.sin(ang) * 11 * s;
     ctx.fillStyle = '#ff2e2e';
     ctx.beginPath(); ctx.arc(ex + Math.cos(ang + 1.2) * 5, ey + Math.sin(ang + 1.2) * 5, eyeR, 0, Math.PI * 2); ctx.fill();
@@ -444,12 +454,20 @@ function drawWolves(ctx, game) {
       // Dark pill behind the name + HP bar — it must read over trees, grass,
       // firelight, anything the alpha happens to stand in front of. v6: the
       // backing goes 0.65 -> 0.85 — the red lunge lane used to show through
-      // the pill and cross the name text.
-      ctx.fillStyle = 'rgba(0,0,0,0.85)';
-      roundRect(ctx, w.x - 78, w.y - 58, 156, 30, 8); ctx.fill();
-      text(ctx, w.name, w.x, w.y - 44, 13, '#ffd166', 'center');
-      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(w.x - 40, w.y - 40, 80, 7);
-      ctx.fillStyle = '#ff2e2e'; ctx.fillRect(w.x - 40, w.y - 40, 80 * (w.hp / w.maxHp), 7);
+      // the pill and cross the name text. v7: 0.85 STILL lets the lane show
+      // (probe: at the pill's left edge the lane sits at y 459, inside the
+      // pill's 452..482, and 0.85 black over a 0.9 red lane reads as a dark
+      // red bar struck through "THE GREY"). Fully opaque now — the lane
+      // passes behind the label, which reads as intentional occlusion.
+      ctx.fillStyle = 'rgba(0,0,0,1)';
+      // v7: the pill grows 30 -> 34 px tall and the text/HP bar separate —
+      // the old HP bar sat 4 px under the name and overlapped the bottom of
+      // the gold glyphs, so at a glance it read as a red strike through
+      // "THE GREY". Now: text centred at w.y-47, bar at w.y-37..w.y-30.
+      roundRect(ctx, w.x - 78, w.y - 60, 156, 34, 8); ctx.fill();
+      text(ctx, w.name, w.x, w.y - 47, 13, '#ffd166', 'center');
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(w.x - 40, w.y - 37, 80, 7);
+      ctx.fillStyle = '#ff2e2e'; ctx.fillRect(w.x - 40, w.y - 37, 80 * (w.hp / w.maxHp), 7);
     }
   }
 }

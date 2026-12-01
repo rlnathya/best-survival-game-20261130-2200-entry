@@ -138,13 +138,22 @@ function stageNight(game) {
   // put a tree trunk 65 px behind his body). His red lunge lane runs up-left
   // across open ground to Mara, his name pill sits clear below the banner and
   // above the dialog box. w2 moves down-right with him so the pack stays 2-2.
+  // v7: the pack is 2-2-1 — w4 (890,1530) watches from the dark lower-left,
+  // so the threat reads on both sides of the frame, not just the right.
   const alpha = makeWolf(game, 1460, 1520, true);
   alpha.name = 'ASH, THE GREY ALPHA'; alpha.hp = 26; alpha.maxHp = 40;
   alpha.state = 'warn'; alpha.warnT = 0.7; alpha.stateT = 0;
   const w1 = makeWolf(game, WORLD.campX - 240, WORLD.campY - 80, false);
   const w2 = makeWolf(game, 1600, 1500, false);
   const w3 = makeWolf(game, WORLD.campX - 300, WORLD.campY + 170, false);
-  game.world.wolves.push(alpha, w1, w2, w3);
+  // v7: a fourth pack wolf fills the dark lower-left void (screen ~300,520 —
+  // minimap above-left, dialog box below, nothing between). World (890,1530)
+  // is clear of nodes (206 px to the nearest fiber) and buildings (323 px
+  // to the nearest torch) by probe; the threat panel counts wolves live, so
+  // it reads "WOLVES OUT: 5" on its own. Staging only — real night spawns
+  // are untouched.
+  const w4 = makeWolf(game, 890, 1530, false);
+  game.world.wolves.push(alpha, w1, w2, w3, w4);
   game.world.nightSpawned = true;
   showBanner(game, 'ASH, THE GREY ALPHA IS HERE', 'Watch the red lane — dodge the lunge!', 999);
   sayLine(game, 'ASH is coming. The grey alpha hunts at dusk. Keep the wall between us.', 999);
