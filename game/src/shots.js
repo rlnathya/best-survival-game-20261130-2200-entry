@@ -58,9 +58,10 @@ function stageDay(game) {
     addFloater(game.particles, tree.x, tree.y - 40, '+2 WOOD', '#ffffff');
     spawnBurst(game.particles, tree.x, tree.y - 10, '#7ec850', 10, 150, 0.5, 4, 260);
   }
-  // Two wolves watching from the treeline — close enough to read as a threat.
-  const w1 = makeWolf(game, game.player.x + 300, game.player.y - 130, false);
-  const w2 = makeWolf(game, game.player.x - 300, game.player.y - 150, false);
+  // Two wolves watching from open ground BELOW the banner — never behind a
+  // panel. v2 hid one behind the banner and one at the frame's edge.
+  const w1 = makeWolf(game, game.player.x + 260, game.player.y + 60, false);
+  const w2 = makeWolf(game, game.player.x - 280, game.player.y + 110, false);
   game.world.wolves.push(w1, w2);
   game.player.hp = 5; game.player.hunger = 82;
   game.world.stats.woodChopped = 14; game.world.stats.wolvesSlain = 2;
@@ -95,13 +96,14 @@ function stageNight(game) {
   // ASH stands down-LEFT of the fire so his red lunge lane runs horizontally
   // across open ground — never behind the banner, never across the CAMPFIRE
   // label (which Mara herself used to cover), and his name bar sits in the
-  // clear below the quest panel.
-  const alpha = makeWolf(game, WORLD.campX - 260, WORLD.campY + 80, true);
+  // clear below the quest panel. His packmates keep their distance so the
+  // alpha — not a crowd — owns the frame.
+  const alpha = makeWolf(game, WORLD.campX - 230, WORLD.campY + 110, true);
   alpha.name = 'ASH, THE GREY ALPHA'; alpha.hp = 26; alpha.maxHp = 40;
   alpha.state = 'warn'; alpha.warnT = 0.7; alpha.stateT = 0;
   const w1 = makeWolf(game, WORLD.campX - 240, WORLD.campY - 80, false);
   const w2 = makeWolf(game, WORLD.campX + 260, WORLD.campY + 100, false);
-  const w3 = makeWolf(game, WORLD.campX - 260, WORLD.campY + 140, false);
+  const w3 = makeWolf(game, WORLD.campX - 300, WORLD.campY + 170, false);
   game.world.wolves.push(alpha, w1, w2, w3);
   game.world.nightSpawned = true;
   showBanner(game, 'ASH, THE GREY ALPHA IS HERE', 'Watch the red lane — dodge the lunge!', 999);

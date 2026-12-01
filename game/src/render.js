@@ -147,25 +147,32 @@ function drawTerrain(ctx, game, cam) {
     for (let wx = Math.floor(x0 / 70) * 70; wx < x1; wx += 70) {
       const h = hash2(wx, 9);
       const px = wx + h * 50, py = WORLD.beachY + 24 + hash2(9, wx) * 140;
-      if (h > 0.62) {
+      if (h > 0.55) {
         ctx.fillStyle = ['#ffffff', '#ffb6c1', '#ffd166'][Math.floor(h * 10) % 3];
         ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = 'rgba(0,0,0,0.15)';
         ctx.beginPath(); ctx.arc(px + 1, py + 1, 6, 0, Math.PI); ctx.fill();
-      } else if (h > 0.5) {
+      } else if (h > 0.44) {
         ctx.fillStyle = '#b8b0a0';
         ctx.beginPath(); ctx.ellipse(px, py, 8, 6, 0, 0, Math.PI * 2); ctx.fill();
-      } else if (h > 0.45) {
+      } else if (h > 0.38) {
         ctx.fillStyle = '#7a5230';
         ctx.fillRect(px - 16, py - 3, 32, 6);
+      }
+      // Beach grass tufts along the grass line so the sand is not a void.
+      if (h > 0.72) {
+        ctx.strokeStyle = 'rgba(90,140,60,0.85)'; ctx.lineWidth = 2;
+        const tx = px, ty = WORLD.beachY + 10;
+        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - 4, ty - 12); ctx.moveTo(tx + 3, ty); ctx.lineTo(tx + 6, ty - 11); ctx.stroke();
       }
     }
     // Wet sand darkens at the waterline.
     ctx.fillStyle = '#dcc184';
     ctx.fillRect(x0, WORLD.waterY - 26, x1 - x0, 26);
     // The rescue ship, riding at anchor once the signal fire is lit.
+    // Kept left and high of the FEATS panel — its hull used to touch the panel.
     if (world.signalLit) {
-      const shipX = 1900, shipY = WORLD.waterY + 34 + Math.sin(game.animTime * 0.8) * 4;
+      const shipX = 1780, shipY = WORLD.waterY + 22 + Math.sin(game.animTime * 0.8) * 4;
       ctx.fillStyle = '#5a3a22';
       ctx.beginPath(); ctx.moveTo(shipX - 105, shipY); ctx.lineTo(shipX + 105, shipY); ctx.lineTo(shipX + 78, shipY + 32); ctx.lineTo(shipX - 78, shipY + 32); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#7a5230';
@@ -174,8 +181,8 @@ function drawTerrain(ctx, game, cam) {
       ctx.beginPath(); ctx.moveTo(shipX + 6, shipY - 93); ctx.quadraticCurveTo(shipX + 78, shipY - 60, shipX + 6, shipY - 18); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#e5483f';
       ctx.beginPath(); ctx.moveTo(shipX - 6, shipY - 99); ctx.lineTo(shipX - 45, shipY - 87); ctx.lineTo(shipX - 6, shipY - 75); ctx.closePath(); ctx.fill();
-      text(ctx, 'RESCUE SHIP', shipX + 1, shipY - 117, 16, '#1a1a1a', 'center', '900');
-      text(ctx, 'RESCUE SHIP', shipX, shipY - 118, 16, '#ffd166', 'center', '900');
+      text(ctx, 'RESCUE SHIP', shipX + 2, shipY - 116, 18, '#1a1a1a', 'center', '900');
+      text(ctx, 'RESCUE SHIP', shipX, shipY - 118, 18, '#ffd166', 'center', '900');
     }
   }
   // The wrecked ship's timbers near the camp — Mara's story, drawn on the ground.
@@ -318,32 +325,46 @@ function drawWolves(ctx, game) {
     ctx.save();
     ctx.translate(w.x, w.y);
     ctx.rotate(ang);
-    ctx.fillStyle = w.alpha ? '#5a5f6b' : '#7d838f';
+    ctx.fillStyle = w.alpha ? '#6a707c' : '#8b919c';
     ctx.beginPath(); ctx.ellipse(0, 0, 26 * s, 13 * s, 0, 0, Math.PI * 2); ctx.fill();
+    // Dark outline so the grey body reads on green grass AND in the dark.
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, 0, 26 * s, 13 * s, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.arc(24 * s, 0, 11 * s, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.moveTo(18 * s, -9 * s); ctx.lineTo(22 * s, -19 * s); ctx.lineTo(26 * s, -8 * s); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(18 * s, 9 * s); ctx.lineTo(22 * s, 19 * s); ctx.lineTo(26 * s, 8 * s); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#3a3f47';
     ctx.beginPath(); ctx.ellipse(-20 * s, 0, 12 * s, 7 * s, 0.5, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-    // Red eyes — the threat you can read in the dark.
+    // Red eyes — the threat you can read in the dark. Alphas glare bigger.
+    const eyeR = w.alpha ? 4.5 : 3.5;
     const ex = w.x + Math.cos(ang) * 26 * s, ey = w.y + Math.sin(ang) * 11 * s;
     ctx.fillStyle = '#ff2e2e';
-    ctx.beginPath(); ctx.arc(ex + Math.cos(ang + 1.2) * 5, ey + Math.sin(ang + 1.2) * 5, 3.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(ex + Math.cos(ang - 1.2) * 5, ey + Math.sin(ang - 1.2) * 5, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ex + Math.cos(ang + 1.2) * 5, ey + Math.sin(ang + 1.2) * 5, eyeR, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ex + Math.cos(ang - 1.2) * 5, ey + Math.sin(ang - 1.2) * 5, eyeR, 0, Math.PI * 2); ctx.fill();
     if (w.flash > 0) {
       ctx.fillStyle = 'rgba(255,255,255,0.6)';
       ctx.beginPath(); ctx.ellipse(w.x, w.y, 26 * s, 13 * s, ang, 0, Math.PI * 2); ctx.fill();
     }
     if (w.state === 'warn') {
       // Telegraph: a red lunge lane and a big "!" — the bite never comes unseen.
-      ctx.strokeStyle = 'rgba(255,46,46,0.75)'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(w.x, w.y); ctx.lineTo(w.x + Math.cos(ang) * 150, w.y + Math.sin(ang) * 150); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,46,46,0.25)';
-      ctx.beginPath(); ctx.ellipse(w.x + Math.cos(ang) * 75, w.y + Math.sin(ang) * 75, 60, 18, ang, 0, Math.PI * 2); ctx.fill();
+      // The lane is 200 px because the real lunge travels 460 px/s x 0.45 s =
+      // 207 px — the old 150 px lane understated the danger. Drawn bright and
+      // wide on purpose: the night-lighting overlay dims everything it covers.
+      ctx.strokeStyle = 'rgba(255,46,46,0.9)'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(w.x, w.y); ctx.lineTo(w.x + Math.cos(ang) * 200, w.y + Math.sin(ang) * 200); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,46,46,0.35)';
+      ctx.beginPath(); ctx.ellipse(w.x + Math.cos(ang) * 100, w.y + Math.sin(ang) * 100, 80, 18, ang, 0, Math.PI * 2); ctx.fill();
+      // Dark disc behind the "!" so it punches through trees and darkness.
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.beginPath(); ctx.arc(w.x, w.y - 34 * s, 18, 0, Math.PI * 2); ctx.fill();
       text(ctx, '!', w.x, w.y - 34 * s, 30, '#ff2e2e', 'center', '900');
     }
     if (w.alpha) {
+      // Dark pill behind the name + HP bar — it must read over trees, grass,
+      // firelight, anything the alpha happens to stand in front of.
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      roundRect(ctx, w.x - 78, w.y - 58, 156, 30, 8); ctx.fill();
       text(ctx, w.name, w.x, w.y - 44, 13, '#ffd166', 'center');
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(w.x - 40, w.y - 40, 80, 7);
       ctx.fillStyle = '#ff2e2e'; ctx.fillRect(w.x - 40, w.y - 40, 80 * (w.hp / w.maxHp), 7);
@@ -465,7 +486,7 @@ function drawWeather(ctx, game) {
   const world = game.world;
   // Warm tint sells the hour: gold-pink at dawn, orange at dusk.
   if (world.phase === 'dawn') {
-    ctx.fillStyle = 'rgba(255,170,110,0.10)';
+    ctx.fillStyle = 'rgba(255,170,110,0.15)';
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   } else if (world.phase === 'dusk') {
     ctx.fillStyle = 'rgba(242,140,60,0.10)';

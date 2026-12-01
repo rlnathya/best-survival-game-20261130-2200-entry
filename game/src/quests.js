@@ -12,12 +12,15 @@ export function buildQuests(game) {
   add('Craft a stone axe', g.flags.axeCrafted);
   if (day >= 2) add('Build a wall before dusk', g.flags.wallBuilt);
   if (day >= 2) add('Build a torch', g.flags.torchBuilt);
-  if (day >= 3) add('ASH hunts tonight — be ready', g.flags.ashSlain);
+  // One alpha quest at a time: ASH on nights 3–4, the Pack Leader on night 5.
+  // v2 kept the (already slain) ASH line on day 5 and the Pack Leader quest
+  // was cut off by the slice below — the final boss never showed.
+  if (day >= 3 && day < 5) add('ASH hunts tonight — be ready', g.flags.ashSlain);
+  if (day >= 5) add('THE PACK LEADER comes tonight', g.flags.packLeaderSlain);
   if (day >= 4) add('Build a workbench', g.world.buildings.some((b) => b.kind === 'workbench'));
   if (day >= 4) add('Craft a spear', g.flags.spearCrafted);
   add('Light the SIGNAL FIRE', g.world.signalLit);
-  if (day >= 5) add('THE PACK LEADER comes tonight', g.flags.packLeaderSlain);
-  return list.slice(0, 7);
+  return list.slice(0, 9);
 }
 
 export function mainObjective(game) {
