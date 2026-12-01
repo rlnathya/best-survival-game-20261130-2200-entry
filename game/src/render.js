@@ -25,11 +25,12 @@ function skyColors(phase, t) {
   if (phase === 'day') return { ground: '#69b455', ground2: '#5da94e', sky: '#8ecfee', fog: 'rgba(255,255,255,0)' };
   if (phase === 'dusk') return { ground: '#8a7a4a', ground2: '#7d6f42', sky: '#f2a35e', fog: 'rgba(242,163,94,0.08)' };
   if (phase === 'night') return { ground: '#2c4a3a', ground2: '#274233', sky: '#101c33', fog: 'rgba(16,28,51,0.12)' };
-  // v7: the dawn ground goes warmer and more saturated ('#79a95c' was a
-  // pale olive that the warm tint + fog washed out further — the v6 shot
-  // still read flat against the winner pattern "bright and saturated").
-  // This row is dawn-only: day/dusk/night keep their own grounds.
-  return { ground: '#8fb84e', ground2: '#7fae42', sky: '#f7c9a0', fog: 'rgba(247,201,160,0.10)' };
+  // v8 variant B: the v7 dawn ground was warmer but the frame still read
+  // pale — the wash came from the warm tint + fog overlays on top of it,
+  // not the ground alone. The ground goes one notch deeper and more
+  // saturated, and the fog entry here (kept in step with drawWeather)
+  // halves. Dawn-only row again: day/dusk/night untouched.
+  return { ground: '#93c042', ground2: '#88b836', sky: '#f7c9a0', fog: 'rgba(247,201,160,0.05)' };
 }
 
 function cameraFor(game) {
@@ -138,10 +139,26 @@ function drawTerrain(ctx, game, cam) {
     ctx.fillRect(x0, WORLD.beachY, x1 - x0, WORLD.waterY - WORLD.beachY);
     ctx.fillStyle = '#3d9bd6';
     ctx.fillRect(x0, WORLD.waterY, x1 - x0, y1 - WORLD.waterY);
-    ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 3;
+    // Shoreline waves: a foam edge lapping the sand, a bright breaker row
+    // just offshore, and a fainter swell further out. All three ride on
+    // animTime so the sea visibly moves between frames — in v7 there was
+    // only one thin row and it read as a scratch on the water, not surf.
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 6;
+    ctx.beginPath();
+    for (let wx = Math.floor(x0 / 40) * 40; wx <= x1; wx += 40) {
+      const wy = WORLD.waterY + 2 + Math.sin(game.animTime * 1.1 + wx * 0.02) * 3;
+      if (wx <= Math.floor(x0 / 40) * 40 + 1) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 4;
     for (let wx = Math.floor(x0 / 130) * 130; wx < x1; wx += 130) {
-      const off = Math.sin(game.animTime * 1.4 + wx * 0.05) * 8;
-      ctx.beginPath(); ctx.moveTo(wx, WORLD.waterY + 14 + off); ctx.quadraticCurveTo(wx + 32, WORLD.waterY + 4 + off, wx + 64, WORLD.waterY + 14 + off); ctx.stroke();
+      const off = Math.sin(game.animTime * 1.4 + wx * 0.05) * 10;
+      ctx.beginPath(); ctx.moveTo(wx, WORLD.waterY + 16 + off); ctx.quadraticCurveTo(wx + 32, WORLD.waterY + 5 + off, wx + 64, WORLD.waterY + 16 + off); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 3;
+    for (let wx = Math.floor(x0 / 170) * 170; wx < x1; wx += 170) {
+      const off = Math.sin(game.animTime * 1.1 + wx * 0.04 + 2) * 9;
+      ctx.beginPath(); ctx.moveTo(wx, WORLD.waterY + 56 + off); ctx.quadraticCurveTo(wx + 42, WORLD.waterY + 46 + off, wx + 84, WORLD.waterY + 56 + off); ctx.stroke();
     }
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     for (let wx = Math.floor(x0 / 90) * 90; wx < x1; wx += 90) {
@@ -347,16 +364,17 @@ function drawBuildings(ctx, game, cam) {
           // Smoke column: taller, denser, more opaque in v4 — the v3 column
           // was barely readable, and the smoke IS the rescue story. A strong
           // column also helps real play: the signal fire is a beacon.
-          // v7: the grey goes darker — at dawn the old '190' grey washed
-          // out against the pale grass and read as a smudge, not a column.
-          ctx.fillStyle = 'rgba(150,150,150,0.70)';
-          ctx.beginPath(); ctx.ellipse(b.x + 10, b.y - 95 - Math.sin(game.animTime * 2) * 6, 16, 52, 0.15, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(170,170,170,0.55)';
-          ctx.beginPath(); ctx.ellipse(b.x + 26, b.y - 160, 20, 62, 0.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(180,180,180,0.50)';
-          ctx.beginPath(); ctx.ellipse(b.x + 44, b.y - 225, 24, 68, 0.25, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(190,190,190,0.42)';
-          ctx.beginPath(); ctx.ellipse(b.x + 62, b.y - 290, 26, 60, 0.3, 0, Math.PI * 2); ctx.fill();
+          // v7 darkened the grey; v8 darkens it again and stands the column
+          // up straighter — the v7 puffs drifted 62 px sideways over their
+          // rise and read as a diagonal smudge on the pale dawn grass.
+          ctx.fillStyle = 'rgba(118,118,118,0.80)';
+          ctx.beginPath(); ctx.ellipse(b.x + 6, b.y - 95 - Math.sin(game.animTime * 2) * 6, 18, 52, 0.1, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(138,138,138,0.65)';
+          ctx.beginPath(); ctx.ellipse(b.x + 15, b.y - 160, 22, 62, 0.14, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(158,158,158,0.60)';
+          ctx.beginPath(); ctx.ellipse(b.x + 26, b.y - 225, 26, 68, 0.18, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(175,175,175,0.50)';
+          ctx.beginPath(); ctx.ellipse(b.x + 38, b.y - 290, 28, 60, 0.22, 0, Math.PI * 2); ctx.fill();
         }
       }
       text(ctx, b.kind === 'signal' ? 'SIGNAL FIRE' : 'CAMPFIRE', b.x, b.y + 42, 11, '#ffffff', 'center');
@@ -474,36 +492,77 @@ function drawWolves(ctx, game) {
 
 function drawPlayer(ctx, game) {
   const p = game.player;
-  const bob = p.moving ? Math.sin(p.walkPhase) * 3 : Math.sin(game.animTime * 2) * 1.5;
+  // Walk cycle: boots alternate while she moves, a soft sway when idle.
+  const stride = p.moving ? Math.sin(p.walkPhase) : 0;
+  const lift = p.moving ? Math.abs(Math.cos(p.walkPhase)) * 2 : 0;
+  const sway = p.moving ? 0 : Math.sin(game.animTime * 2) * 1.2;
+  const fx = Math.cos(p.facing), fy = Math.sin(p.facing);
+  // Perpendicular to the facing — the scarf tail and eyes use it.
+  const px = -fy, py = fx;
   ctx.save();
-  ctx.translate(p.x, p.y);
+  ctx.translate(p.x, p.y - lift);
   if (p.invuln > 0 && Math.floor(game.animTime * 12) % 2 === 0) ctx.globalAlpha = 0.45;
   // Shadow.
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.beginPath(); ctx.ellipse(0, 12, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
-  // Backpack, body, red scarf — Mara, readable at a glance.
+  ctx.beginPath(); ctx.ellipse(0, 13 + lift, 17, 6, 0, 0, Math.PI * 2); ctx.fill();
+  // Boots, stepping in turn while she walks.
+  ctx.fillStyle = '#3a2a1a';
+  ctx.beginPath(); ctx.ellipse(-6, 11 + stride * 3, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(6, 11 - stride * 3, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+  // Scarf tail, streaming behind her and waving as she moves — the red
+  // reads against green grass from any distance, and it shows her facing.
+  const wave = Math.sin(game.animTime * 6 + (p.moving ? p.walkPhase : 0)) * 4;
+  const tipX = -fx * 24 + px * wave, tipY = -fy * 24 + py * wave;
+  ctx.fillStyle = '#e5483f';
+  ctx.strokeStyle = '#b92f28'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(px * 5, -4 + py * 5);
+  ctx.lineTo(tipX, tipY);
+  ctx.lineTo(-px * 5, -4 - py * 5);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Backpack with a bedroll on top — the cartographer carries her home.
   ctx.fillStyle = '#6b4423';
-  ctx.fillRect(-14, -8 + bob * 0.4, 10, 14);
+  ctx.fillRect(-15, -9 + sway * 0.3, 11, 15);
+  ctx.fillStyle = '#d8c08a';
+  ctx.beginPath(); ctx.ellipse(-10, -10 + sway * 0.3, 7, 4, 0, 0, Math.PI * 2); ctx.fill();
+  // Body: teal coat with a dark outline so she never melts into the grass,
+  // and a pale satchel strap across the chest.
   ctx.fillStyle = '#2f8f7a';
-  ctx.beginPath(); ctx.arc(0, 0 + bob * 0.3, 15, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#123c34'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(0, sway * 0.3, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#d8c08a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-10, -9 + sway * 0.3); ctx.lineTo(10, 9 + sway * 0.3); ctx.stroke();
+  // Red scarf ring around the neck.
   ctx.fillStyle = '#e5483f';
-  ctx.beginPath(); ctx.arc(0, -6 + bob * 0.3, 9, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#e5483f';
-  ctx.fillRect(-4, 2 + bob * 0.3, 8, 12);
-  // Face + hat.
+  ctx.beginPath(); ctx.arc(0, -6 + sway * 0.3, 9, 0, Math.PI * 2); ctx.fill();
+  // Hair behind the face, a bun at the back, then the face with two eyes
+  // that look where she is facing.
+  ctx.fillStyle = '#5a3a1a';
+  ctx.beginPath(); ctx.arc(-fx * 2, -fy * 2 - 2 + sway * 0.3, 8.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-fx * 9, -fy * 9 - 4 + sway * 0.3, 4, 0, Math.PI * 2); ctx.fill();
+  const faceX = fx * 4, faceY = fy * 4 - 2 + sway * 0.3;
   ctx.fillStyle = '#f2c89b';
-  ctx.beginPath(); ctx.arc(Math.cos(p.facing) * 4, Math.sin(p.facing) * 4 - 2 + bob * 0.3, 8, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#8a5a2b';
-  ctx.beginPath(); ctx.arc(Math.cos(p.facing) * 4, Math.sin(p.facing) * 4 - 6 + bob * 0.3, 9, Math.PI, 0); ctx.fill();
-  // Axe swing arc.
+  ctx.beginPath(); ctx.arc(faceX, faceY, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2a1c10';
+  ctx.beginPath(); ctx.arc(faceX + fx * 2 + px * 3, faceY + fy * 2 + py * 3, 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(faceX + fx * 2 - px * 3, faceY + fy * 2 - py * 3, 1.3, 0, Math.PI * 2); ctx.fill();
+  // Axe: a wide white arc while swinging, held at her side when idle so the
+  // chopper reads even before the first swing.
   if (p.attackFlash > 0) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.arc(0, 0, p.hasSpear ? 80 : 56, p.facing - 1.1, p.facing + 1.1); ctx.stroke();
     ctx.fillStyle = '#c8ccd2';
     ctx.save(); ctx.rotate(p.facing); ctx.fillRect(34, -3, 26, 6); ctx.restore();
-  } else if (p.hasSpear) {
-    ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(Math.cos(p.facing) * 10, Math.sin(p.facing) * 10); ctx.lineTo(Math.cos(p.facing) * 44, Math.sin(p.facing) * 44); ctx.stroke();
+  } else {
+    ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(fx * 10, fy * 10); ctx.lineTo(fx * 26, fy * 26); ctx.stroke();
+    ctx.fillStyle = '#c8ccd2';
+    ctx.save(); ctx.translate(fx * 28, fy * 28); ctx.rotate(p.facing);
+    ctx.fillRect(-2, -5, 10, 10); ctx.restore();
+    if (p.hasSpear) {
+      ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(fx * 10, fy * 10); ctx.lineTo(fx * 44, fy * 44); ctx.stroke();
+    }
   }
   ctx.restore();
   // Torch glow ring around Mara when she carries one.
@@ -574,9 +633,15 @@ function drawLighting(ctx, game, cam) {
     for (const f of world.fireflies) {
       const fx = f.x - cam.x, fy = f.y - cam.y;
       if (fx < 0 || fx > VIEW.width || fy < 0 || fy > VIEW.height) continue;
-      ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(game.animTime * 2 + f.phase));
+      // v8: the old 2.5 px dots at 0.35 alpha were specks you had to hunt
+      // for — a firefly should glow. Bigger core, a soft halo around it,
+      // and a higher alpha floor so they read in the night frame.
+      const glow = 0.5 + 0.5 * Math.abs(Math.sin(game.animTime * 2 + f.phase));
+      ctx.globalAlpha = glow * 0.25;
       ctx.fillStyle = '#c8ff7a';
-      ctx.beginPath(); ctx.arc(fx, fy, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(fx, fy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = glow;
+      ctx.beginPath(); ctx.arc(fx, fy, 3.5, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
@@ -584,15 +649,13 @@ function drawLighting(ctx, game, cam) {
 
 function drawWeather(ctx, game) {
   const world = game.world;
-  // Warm tint sells the hour: gold-pink at dawn, orange at dusk. v4: the
-  // dawn tint is stronger (0.15 washed out to pale olive in the v3 shot).
-  // v6 A/B (tint 0.26 vs 0.22, side by side + mean colour): 0.26 is only
-  // +5 red on the grass and identical on the sand — not clearly better, so
-  // the v5 value 0.22 stays. The dawn paleness comes from the ground colour
-  // and fog, not the tint; pushing the tint further would only wash the
-  // frame. Diminishing returns — leave it.
+  // Warm tint sells the hour: gold-pink at dawn, orange at dusk. v6 A/B
+  // (tint 0.26 vs 0.22) found the tint was not the paleness — the ground
+  // and fog were. v8 variant B cuts the dawn tint 0.22 -> 0.12 anyway now
+  // that the ground is deeper: the tint was still washing the grass toward
+  // cream in the dawn thumb, and 0.12 keeps the gold hour without the wash.
   if (world.phase === 'dawn') {
-    ctx.fillStyle = 'rgba(255,170,110,0.22)';
+    ctx.fillStyle = 'rgba(255,170,110,0.12)';
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   } else if (world.phase === 'dusk') {
     ctx.fillStyle = 'rgba(242,140,60,0.10)';
@@ -607,8 +670,10 @@ function drawWeather(ctx, game) {
     }
   } else if (world.weather === 'fog') {
     // Morning fog over a dawn sky reads warm, not cold grey — the v3 dawn
-    // shot looked washed-out largely because of this cool overlay.
-    const fogColor = world.phase === 'dawn' ? 'rgba(247,201,160,0.12)' : 'rgba(220,228,235,0.10)';
+    // shot looked washed-out largely because of this cool overlay. v8: the
+    // dawn fog halves (0.12 -> 0.06) — five overlapping fog ellipses at
+    // 0.12 stacked into a cream blanket over the whole dawn frame.
+    const fogColor = world.phase === 'dawn' ? 'rgba(247,201,160,0.06)' : 'rgba(220,228,235,0.10)';
     ctx.fillStyle = fogColor;
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
     ctx.fillStyle = fogColor;
@@ -620,8 +685,10 @@ function drawWeather(ctx, game) {
     for (const b of world.birds) {
       const bx = ((b.x + game.animTime * b.vx) % (WORLD.width + 200)) - 100;
       const by = b.y + Math.sin(game.animTime + b.phase) * 20;
-      ctx.strokeStyle = 'rgba(40,40,40,0.7)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(bx - 8, by); ctx.quadraticCurveTo(bx - 2, by - 6 - Math.sin(game.animTime * 6) * 3, bx + 2, by); ctx.quadraticCurveTo(bx + 6, by - 6 - Math.sin(game.animTime * 6) * 3, bx + 10, by); ctx.stroke();
+      // v8: the old birds were 18 px wide at 0.7 alpha — a faint "m" you
+      // could miss. A third bigger and darker, they read as birds now.
+      ctx.strokeStyle = 'rgba(40,40,40,0.85)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(bx - 11, by); ctx.quadraticCurveTo(bx - 3, by - 8 - Math.sin(game.animTime * 6) * 4, bx + 2, by); ctx.quadraticCurveTo(bx + 8, by - 8 - Math.sin(game.animTime * 6) * 4, bx + 13, by); ctx.stroke();
     }
   }
 }
@@ -630,6 +697,7 @@ function drawWeather(ctx, game) {
 function drawHud(ctx, game) {
   const world = game.world;
   const p = game.player;
+  const cam = cameraFor(game);
   if (game.screen === SCREEN_TITLE) return;
   // Top bar.
   panel(ctx, 10, 8, 420, 46, 0.78);

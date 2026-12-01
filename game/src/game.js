@@ -211,6 +211,12 @@ export function stepGame(game, input, dt) {
   if (fire && game.animTime % 0.12 < dt) spawnEmber(game.particles, fire.x, fire.y - 8, 1);
   const signal = game.world.buildings.find((b) => b.kind === 'signal' && b.lit);
   if (signal && game.animTime % 0.09 < dt) spawnEmber(game.particles, signal.x, signal.y - 14, 2);
+  // v8: the fire crackle (playFire) was imported and never called — the
+  // campfire was silent. A soft crackle every ~2.4 s while Mara stands
+  // near a lit fire. Audio only; nothing about the game changes.
+  const nearFire = (fire && Math.hypot(game.player.x - fire.x, game.player.y - fire.y) < 340) ||
+    (signal && Math.hypot(game.player.x - signal.x, game.player.y - signal.y) < 340);
+  if (nearFire && game.animTime % 2.4 < dt) playFire(game.audio);
 
   // Drain the queued events.
   for (const ev of game.events) {

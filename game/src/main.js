@@ -56,6 +56,11 @@ function main() {
     handleClick(game, input, event);
   });
   window.addEventListener('keydown', (event) => {
+    // v8: resume on ANY key, not just mousedown — a keyboard-only player
+    // (WASD + E) never clicked, so the context stayed suspended in stricter
+    // browsers and every chop/pickup/growl was silent. Creating/resuming
+    // inside the gesture keeps the context running for later tones.
+    resumeAudio(game.audio);
     if (event.code === 'KeyM') game.audio.muted = !game.audio.muted;
     if (event.code === 'Enter' && game.screen === SCREEN_TITLE) startPlay(game);
   });

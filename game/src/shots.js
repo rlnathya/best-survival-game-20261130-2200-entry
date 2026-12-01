@@ -195,6 +195,10 @@ function stageCraft(game) {
   sayLine(game, 'Day 2 — A real axe. The trees will fall twice as fast now.', 999);
   settle(game, 0.3);
   game.craftOpen = true;
+  // v8: re-assert the facing after settling — settle re-aims Mara at the
+  // default mouse position (up-right), which put her idle axe head over the
+  // "C" of the CAMPFIRE label. Down-right keeps the axe clear of the label.
+  game.player.facing = Math.PI / 4;
   game.particles.floaters.length = 0;
   // Drop the generic start banner: the craft panel + toasts carry this frame,
   // and the banner's right edge used to hide under the panel.
@@ -247,7 +251,10 @@ function stageDawn(game) {
   stageNode(game, 'tree', 960, 2190);
   stageNode(game, 'berry', 1150, 2150);
   game.player.x = 1450; game.player.y = 2210;
-  game.player.facing = Math.PI / 2;
+  // v8: Mara faces the signal fire (and the ship beyond it) instead of
+  // straight down — her scarf tail now streams behind her toward the
+  // camera, and she reads as watching the rescue, not the sand.
+  game.player.facing = Math.atan2(2140 - 2210, 1560 - 1450);
   game.player.hp = 5; game.player.hunger = 74;
   game.world.stats.nightsSurvived = 4; game.world.stats.wolvesSlain = 14; game.world.stats.alphasSlain = 1;
   game.flags.ashSlain = true;
@@ -258,6 +265,10 @@ function stageDawn(game) {
   game.particles.floaters.length = 0;
   showBanner(game, 'DAY 5 — THE SHIP IS COMING', 'One more night. Hold the fire until dawn.', 999);
   sayLine(game, 'Day 5 — One more night. The ship is coming.', 999);
+  // v8: re-assert the facing AFTER settling — settle re-aims Mara at the
+  // default mouse position (up-left, -1.73 rad), which undid the
+  // toward-the-fire facing set before it. Same pattern as stageDay v5.
+  game.player.facing = Math.atan2(2140 - 2210, 1560 - 1450);
 }
 
 export function stageShot(name, game) {
